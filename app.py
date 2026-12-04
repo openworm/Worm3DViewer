@@ -665,7 +665,7 @@ def panel_title(text):
 # kept for the session, as choosing a splash scene replaces the URL's options.
 if st_mode and st.query_params.get("view") == "fast":
     st.session_state.fast_view = True
-fast_view = st_mode and st.session_state.get("fast_view", False)
+fast_view = st_mode
 
 # The first visit (no options in the URL): the title is bigger, with the splash scenes
 # to choose from, until one is chosen (or Refresh is pressed)

@@ -8,6 +8,7 @@
 // cell (shown, faded or hidden), which go into a small texture: no mesh is rebuilt.
 "use strict";
 
+const FADED_ALPHA = 13; // of 255: the opacity of a faded cell, 0.05 (as in stpyvista)
 const CACHE = "worm3dviewer-fastview";
 const canvas = document.getElementById("view");
 const statusEl = document.getElementById("status");
@@ -127,9 +128,14 @@ void main() {
     if (!gl_FrontFacing) n = -n;
   }
   vec3 v = uPoints == 1 ? vec3(0.0, 0.0, 1.0) : normalize(-vP); // the light is at the eye
+  // as pyvista's defaults (and so the stpyvista view): no ambient light, a diffuse
+  // light at the eye, no specular. Adding ambient or specular light makes the faded
+  // cells, which are many layers deep, look pale and yellow.
+  const float AMBIENT = 0.0, DIFFUSE = 1.0, SPECULAR = 0.0;
   float diffuse = abs(dot(n, v));
-  float specular = pow(max(dot(reflect(-v, n), v), 0.0), 30.0) * 0.15;
-  color = vec4(c.rgb * (0.3 + 0.7 * diffuse) + specular, c.a);
+  float specular = pow(max(dot(reflect(-v, n), v), 0.0), 30.0);
+  vec3 lit = c.rgb * (AMBIENT + DIFFUSE * diffuse) + SPECULAR * specular;
+  color = vec4(lit, c.a);
 }`;
 
 function compile(type, src) {
@@ -201,7 +207,7 @@ class Model {
     this.anyFaded = states.includes("2");
     for (let i = 0; i < this.cells.length; i++) {
       for (let j = 0; j < 3; j++) this.table[4 * i + j] = parseInt(colors.substr(6 * i + 2 * j, 2), 16);
-      this.table[4 * i + 3] = [0, 255, 13][+states[i]]; // faded: opacity 0.05
+      this.table[4 * i + 3] = [0, 255, FADED_ALPHA][+states[i]];
     }
     gl.bindTexture(gl.TEXTURE_2D, this.tex);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, this.cells.length, 2, gl.RGBA, gl.UNSIGNED_BYTE, this.table);
@@ -277,7 +283,9 @@ function draw() {
   for (const pass of [0, 1]) {
     if (pass === 1) {
       gl.enable(gl.BLEND);
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      // (the canvas alpha stays 1: blended into it, it would let the page behind the
+      // canvas show through the faded cells, tinting them with its color)
+      gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
       gl.depthMask(false);
     }
     gl.uniform1i(U.uPass, pass);
