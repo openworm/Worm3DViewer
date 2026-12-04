@@ -40,7 +40,9 @@ WEB_DIR = os.path.join(HERE, "fastview_web")
 DATA_DIR = os.path.join(WEB_DIR, "data")
 BITS = {"witvliet2021adult": 14}  # bits of the position grid; 16 for the others
 HIDDEN, SHOWN, FADED = 0, 1, 2  # the state of a cell in the view
-POINTS_ONLY, HIDDEN_AT_START = 1, 2  # flags of a cell in the cell list
+# flags of a cell in the cell list: points only (no triangles), hidden at first, and
+# hidden when only some cells are chosen (the particles that are not in a muscle)
+POINTS_ONLY, HIDDEN_AT_START, HIDDEN_IF_CHOSEN = 1, 2, 4
 
 
 # -- export (once, after the mesh caches are built) --------------------------------
@@ -98,6 +100,63 @@ def encode(points, triangles, cells, bits=16):
     return head + body
 
 
+def _sibernetic_parts(actor_type, actor, muscles, owner):
+    """The particles of one Sibernetic actor (all the particles of one type) as the
+    parts to export: [name, points, color, size, flags]. The particles of each named
+    muscle (owner: for each particle in the frame, the index in `muscles` of the
+    muscle that has it, or -1) are separate parts, named as the muscle, so that
+    cell_states() can show, hide and color them like cells, and the rest is one
+    unnamed part, hidden when only some cells are chosen (as in the replay). A muscle
+    with particles of different default colors has a part for each color."""
+    import numpy as np
+    import pyvista as pv
+
+    import SiberneticReplay as sib
+
+    frame_types = np.array(sib.sim_positions.all_point_types[0])
+    index = np.where(frame_types == actor_type)[0]
+    points = np.asarray(actor.mapper.dataset.points)
+    assert len(index) == len(points), (actor_type, len(index), len(points))
+    color = pv.Color(actor.prop.color).hex_rgb
+    size = float(actor.prop.point_size)
+    hidden = 0 if actor.visibility else HIDDEN_AT_START
+    parts = []
+    mine = owner[index]
+    for i, name in enumerate(muscles):
+        pick = mine == i
+        if pick.any():
+            parts.append([name, points[pick], color, size, POINTS_ONLY | hidden])
+    rest = mine < 0
+    if rest.any():
+        parts.append(
+            [None, points[rest], color, size, POINTS_ONLY | hidden | HIDDEN_IF_CHOSEN]
+        )
+    return parts
+
+
+def _sibernetic_muscles():
+    """(the muscle names, the particles' owner) of the muscle map used by the Sibernetic
+    model: for each particle of a frame, the index of its muscle, or -1. A particle
+    that is in several muscles (at the ends) is given to the last of them."""
+    import inspect
+
+    import numpy as np
+
+    import SiberneticReplay as sib
+
+    path = (
+        inspect.signature(sib.add_sibernetic_model)
+        .parameters["muscle_map_file"]
+        .default
+    )
+    with open(os.path.join(HERE, path)) as f:
+        muscles = json.load(f)["muscles"]
+    owner = np.full(len(sib.sim_positions.all_point_types[0]), -1, np.int64)
+    for i, info in enumerate(muscles.values()):
+        owner[info["particles"]] = i
+    return list(muscles), owner
+
+
 def export_model(models3d, model):
     """The meshes of the model as its add function makes them (all cells, their
     default colors, spacing 0), merged: (points, triangles, cells), where each cell
@@ -125,7 +184,25 @@ def export_model(models3d, model):
     ]
     if names is not None:
         assert len(names) == len(actors), (model.key, len(names), len(actors))
+    sib_parts = {}
+    if model.key == "sibernetic":
+        import SiberneticReplay as sib
+
+        muscles, owner = _sibernetic_muscles()
+        for type_, sib_actor in sib.last_actors.items():
+            sib_parts[id(sib_actor)] = _sibernetic_parts(
+                type_, sib_actor, muscles, owner
+            )
     for i, (actor_name, actor) in enumerate(actors):
+        if id(actor) in sib_parts:  # split into the muscles (and the rest)
+            for name, pts, color, size, flags in sib_parts[id(actor)]:
+                cells.append(
+                    [name, n_points, len(pts), n_triangles, 0, color, flags, size]
+                )
+                points.append(np.asarray(pts, np.float32))
+                triangles.append(np.zeros((0, 3), np.int64))
+                n_points += len(pts)
+            continue
         mesh = actor.mapper.dataset
         if not isinstance(mesh, pv.PolyData):
             mesh = mesh.extract_surface()
@@ -216,7 +293,7 @@ def cell_states(cells, only_show=(), highlight=(), colors={}):
         name, default, flags = cell[0], cell[5], cell[6]
         base = re.sub(r"_\d+$", "", name) if name else None
         state = SHOWN
-        if flags & HIDDEN_AT_START:
+        if flags & HIDDEN_AT_START or (flags & HIDDEN_IF_CHOSEN and only_show):
             state = HIDDEN
         elif name and only_show and not {name, base} & only_show:
             state = HIDDEN
