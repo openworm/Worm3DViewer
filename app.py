@@ -534,7 +534,7 @@ SUMMARY_JS = """
 MAX_LISTED_CELLS = 1100  # (all the cells of any of the models fit)
 
 
-CELL_LINK_BASE = "https://openworm.org/ConnectomeToolbox/Cells/index.html#"
+CELL_LINK_BASE = "https://openworm.org/ConnectomeToolbox/"
 
 
 def cell_link(cell, color):
@@ -549,7 +549,12 @@ def cell_link(cell, color):
         )
     except Exception:  # not a cell that the toolbox knows
         return escape(cell)
-    link = link.replace("<a ", '<a style="color:%s" ' % escape(color), 1)
+    # (one style attribute: the toolbox's, with the color)
+    link = link.replace(
+        'style="text-decoration:none;"',
+        'style="text-decoration:none;color:%s"' % escape(color),
+        1,
+    )
     # (the toolbox's links are relative to its own pages)
     link = link.replace("../Cells/index.html#", CELL_LINK_BASE)
     return link.replace("<a ", '<a target="_blank" rel="noopener noreferrer" ', 1)
