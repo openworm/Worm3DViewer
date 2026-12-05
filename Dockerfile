@@ -29,9 +29,9 @@ COPY .streamlit/* ./.streamlit/
 # The splash screen: its scenes (splash.json) and their pictures, and the logo
 COPY images/splash.json images/*.png ./images/
 COPY fastview_web/*.html fastview_web/*.js ./fastview_web/
-COPY Sibernetic/* ./Sibernetic/
-COPY NeuroML2/* ./NeuroML2/
-COPY NeuroML2/cells/* ./NeuroML2/cells/
+
+COPY Sibernetic/ ./Sibernetic/
+COPY NeuroML2/ ./NeuroML2/
 
 # Build the mesh caches (in ./cache) that the app reads: it does not build meshes
 # itself (see meshcache.py). Then export the models for the fast view (fastview.py)

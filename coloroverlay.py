@@ -26,7 +26,7 @@ class ColorOverlay:
     # The options, with a description of each. The first is the default one
     DESCRIPTIONS = {
         WORMATLAS: 'The standard <a href="https://www.wormatlas.org/colorcode.htm">WormAtlas colors for each cell type</a>',
-        WORMATLAS_SIB: 'The standard <a href="https://www.wormatlas.org/colorcode.htm">WormAtlas colors for each cell type</a>, with muscle colors according to Sibernetic <a href="https://royalsocietypublishing.org/rstb/article/373/1758/20170376/42176">Palyanov et al. 2018, <a href="https://royalsocietypublishing.org/view-large/figure/18263469/rstb20170376f02.tif">Fig 2</a>, except for <b>MDR01</b> -> <b>D</b>ark <b>R</b>ed, <b>MVL01</b> -><b>V</b>io<><b>L</b>et, to indicate dorsal/ventral, left/right orientation</a>',
+        WORMATLAS_SIB: 'The standard <a href="https://www.wormatlas.org/colorcode.htm">WormAtlas colors for each cell type</a>, with muscle colors according to Sibernetic <a href="https://royalsocietypublishing.org/rstb/article/373/1758/20170376/42176">Palyanov et al. 2018, <a href="https://royalsocietypublishing.org/view-large/figure/18263469/rstb20170376f02.tif">Fig 2</a>, except for <b>MDR01</b> -> <b>D</b>ark <b>R</b>ed, <b>MVL01</b> -> <b>V</b>io<b>L</b>et, to indicate dorsal/ventral, left/right orientation</a>',
         DEFAULT: "Uses the native colors given to each cell by each individual model.",
         RANDOM: "A random color is assigned to each named cell, and used consistently across all model visualizations",
     }
