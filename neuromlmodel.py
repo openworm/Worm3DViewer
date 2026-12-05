@@ -224,9 +224,12 @@ def build_neuroml_meshes(
 
         pos_pop = positions[pop_id]  # type: typing.Dict[typing.Any, typing.List[float]]
 
-        print_("Pop: %s has %i of component %s" % (pop_id, len(pos_pop), cell.id))
+        print_(
+            "Pop: %s has %i of component %s"
+            % (pop_id, len(pos_pop), cell.id if cell is not None else "???")
+        )
 
-        radius = pop_id_vs_radii[pop_id] if pop_id in pop_id_vs_radii else 0.5
+        radius = pop_id_vs_radii[pop_id] if pop_id in pop_id_vs_radii else 5
 
         # default color: set in the model, else a random rgb color
         if pop_id in pop_id_vs_color:
