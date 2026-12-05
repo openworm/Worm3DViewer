@@ -1,6 +1,5 @@
 __pycache__
 /.DS_Store
-/Sibernetic/muscle_particles_worm_alone_half_resolution.json
 /cache/virtualworm_muscles.npz
 /cache/canonical.npz
 /cache/neuroml_full.npz

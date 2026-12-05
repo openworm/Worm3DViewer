@@ -68,9 +68,9 @@ class ColorOverlay:
                         if index % 4 == 3
                         else "#79ffff"
                     )
-                if name == 'MDR01':
+                if name == "MDR01":
                     wa_sib_colors[name] = "##9C2007"
-                if name == 'MVL01':
+                if name == "MVL01":
                     wa_sib_colors[name] = "#7F00FF"
 
             return wa_sib_colors
