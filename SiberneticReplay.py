@@ -280,7 +280,11 @@ def add_muscle_activation_chart(sim_dir, pl, duration=None):
 def add_body_curvature_chart(sim_dir, pl, duration=None):
     global curv_chart
 
-    from wcon.generate_wcon import generate_wcon
+    try:
+        from wcon.generate_wcon import generate_wcon
+    except ImportError:
+        print_("The wcon package is not installed, not plotting the body curvature")
+        return
 
     sib_position_file = os.path.join(sim_dir, "worm_motion_log.txt")
     wcon_output_file = "/tmp/worm_motion_log.wcon"
